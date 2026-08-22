@@ -298,7 +298,7 @@ export class Controls {
         const zeroAllowed = this.state.puzzle.specialFlags.zero ? 1 : 0;
         
         // Time thresholds by grid size
-        const fireCutoff = [0,0,0,10,20,60,100,200,420,500,750,1000,1500];
+        const fireCutoff = [0,0,0,10,20,60,100,200,420,525,750,1000,1500];
         const sfCutoff = [0,0,0,15,30,75,120,240,480,600,900,1200,1800];
         const fCutoff = [0,0,0,30,60,120,180,360,660,900,1200,1800,2400];
         const rCutoff = [0,0,0,45,100,180,300,480,900,1200,1800,2400,3600];
@@ -306,7 +306,7 @@ export class Controls {
         
         const multiplier = 1 + 0.2 * difficulty + 0.2 * needSpecial + 0.3 * zeroAllowed;
         
-        const fire = Math.pow(fireCutoff[n], multiplier);
+        const fire = fireCutoff[n] * multiplier;
         const sf = sfCutoff[n] * multiplier;
         const f = fCutoff[n] * multiplier;
         const r = rCutoff[n] * multiplier;
