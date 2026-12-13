@@ -534,8 +534,8 @@ export class Controls {
      */
     _handleKeydown(event) {
         // Number input on hovered tile
-        if (this.state.hoveredTile && event.code.startsWith('Digit')) {
-            const num = parseInt(event.code[5]);
+        if (this.state.hoveredTile && /^[0-9]$/.test(event.key)) {
+            const num = parseInt(event.key);
             const start = this.state.puzzle.specialFlags.zero ? 0 : 1;
             const end = this.state.puzzle.specialFlags.zero ? this.state.n - 1 : this.state.n;
             
