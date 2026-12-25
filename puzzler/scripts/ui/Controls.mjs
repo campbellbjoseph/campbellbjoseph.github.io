@@ -341,7 +341,7 @@ export class Controls {
         return {
             message,
             speed,
-            showFireworks: time <= fire,
+            showFireworks: time <= f,
             usedNotes: this.state.usedNotes
         };
     }

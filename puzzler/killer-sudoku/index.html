@@ -139,20 +139,33 @@
             color: #666;
             margin-top: 5px;
         }
+
+        details {
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: bold;
+            padding: 8px;
+        }
+
+        details[open] {
+            padding-bottom: 10px;
+        }
+
+        details input {
+            margin: 5px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Welcome to Killer Sudoku!</h1>
         <a href="../../puzzler/index.html">Play KenKen instead</a>
-        <a href="../../index.html">Return to home page</a>
+        <a href="../../index.html">Home</a>
         <hr>
-
-        <label for="uid">Paste unique puzzle ID:</label>
-        <input type="text" id="unique_id">
-        <button onclick="use_id()">Go</button>
-
-        <p>Or generate a new puzzle:</p>
         
         <div>
             <label>Grid Size:</label>
@@ -172,7 +185,7 @@
 
         <div class="variant-option">
             <input type="checkbox" id="sudokuX" name="sudokuX">
-            <label for="sudokuX"><b>Sudoku X</b> - Diagonal constraint</label>
+            <label for="sudokuX"><b>Sudoku X</b></label>
         </div>
         <div class="variant-description">
             Both main diagonals must also contain unique numbers 1-N
@@ -181,6 +194,15 @@
         <br>
         <button onclick="proceed()">Start</button>
         <button onclick="display()" id="inst">Instructions</button>
+        <hr>
+
+        <details>
+            <summary>I have a puzzle ID already...</summary>
+
+            <label for="unique_id">Paste unique puzzle ID:</label>
+            <input type="text" id="unique_id">
+            <button onclick="use_id()">Go</button>
+        </details>
 
         <div id="bottom"></div>
     </div>

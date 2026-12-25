@@ -197,7 +197,9 @@ export function parseQueryString(queryString) {
         // Daily puzzle
         return {
             mode: 'daily',
-            params: {}
+            params: {
+                type: parts[1]
+            }
         };
     } else {
         // Generate new puzzle

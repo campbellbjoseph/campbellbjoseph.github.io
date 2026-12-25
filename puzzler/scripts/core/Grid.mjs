@@ -6,9 +6,9 @@
  * Shuffles an array in place using Fisher-Yates algorithm
  * @param {Array} arr - Array to shuffle
  */
-export function shuffleArray(arr) {
+export function shuffleArray(arr, rng = Math.random) {
     for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(rng() * (i + 1));
         [arr[i], arr[j]] = [arr[j], arr[i]];
     }
 }
@@ -44,7 +44,7 @@ export function createEmptyGrid(n) {
  * @param {boolean} zeroAllowed - If true, uses 0 to n-1 instead of 1 to n
  * @returns {number[][]} Valid Latin square
  */
-export function generateLatinSquare(n, zeroAllowed = false) {
+export function generateLatinSquare(n, zeroAllowed = false, rng = Math.random) {
     const grid = createEmptyGrid(n);
     
     // Create initial Latin square pattern
@@ -55,11 +55,11 @@ export function generateLatinSquare(n, zeroAllowed = false) {
     }
     
     // Shuffle rows
-    shuffleArray(grid);
+    shuffleArray(grid, rng);
     
     // Transpose and shuffle again for more randomness
     const transposed = transpose(grid, n);
-    shuffleArray(transposed);
+    shuffleArray(transposed, rng);
     
     // Adjust for zero-allowed mode
     if (zeroAllowed) {

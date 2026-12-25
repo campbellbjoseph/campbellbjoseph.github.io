@@ -59,7 +59,7 @@
             margin-right: 5px;
         }
 
-        .container button {
+        .normal-button {
             background-color: #4CAF50;
             color: white;
             padding: 10px 15px;
@@ -103,20 +103,88 @@
             text-align: left;
             font-size: 0.9em;
         }
+
+        details {
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: bold;
+            padding: 8px;
+        }
+
+        details[open] {
+            padding-bottom: 10px;
+        }
+
+        details input {
+            margin: 5px;
+        }
+
+        .daily-buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin: 18px 0 24px;
+        }
+
+        .circle-button {
+            width: 112px;
+            height: 112px;
+            flex: 0 0 112px;
+            box-sizing: border-box;
+            border-radius: 50%;
+            background-color: #fff;
+            color: #2878c8;
+            border: 2px solid #2878c8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease,
+                        transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .container .circle-button:hover {
+            background-color: #2878c8;
+            color: #fff;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 10px rgba(40, 120, 200, 0.25);
+        }
+
+        .circle-button:focus-visible {
+            outline: 3px solid rgba(40, 120, 200, 0.35);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 420px) {
+            .circle-button {
+                width: 96px;
+                height: 96px;
+                flex-basis: 96px;
+                font-size: 14px;
+            }
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <h1>Welcome to SuperCalc!</h1>
         <a href="../puzzler/killer-sudoku/index.html">Play Killer Sudoku instead</a>
-        <a href="../index.html">Return to home page</a>
+        <a href="../index.html">Home</a>
         <hr>
-        <button onclick="daily()">Try the Puzzle of the Day!</button>
-        <br>
-        <br>
-        <label for="uid">Paste unique puzzle ID:</label>
-        <input type="text" id="unique_id">
-        <button onclick="use_id()">Go</button>
+        <h3>Daily Puzzles</h3>
+        <div class="daily-buttons">
+            <button type="button" class="circle-button" onclick="daily(0)"><b>6x6 Easy</b></button>
+            <button type="button" class="circle-button" onclick="daily(1)"><b>6x6 Hard</b></button>
+            <button type="button" class="circle-button" onclick="daily(2)"><b>8x8 Hard</b></button>
+        </div>
 
         <p>Or generate a new puzzle:</p>
         <label for="size">Size (3-12):</label>
@@ -137,15 +205,23 @@
             <label for="hidden"><input type="checkbox" id="hidden" name="hidden"> Hidden clues</label>
         </div>
 
-        <button onclick="proceed()">Start</button>
-        <button onclick="display()" id="inst">Instructions</button>
+        <button class="normal-button" onclick="proceed()">Start</button>
+        <button class="normal-button" onclick="display()" id="inst">Instructions</button>
+        <hr>
 
+        <details>
+            <summary>I have a puzzle ID already...</summary>
+
+            <label for="unique_id">Paste unique puzzle ID:</label>
+            <input type="text" id="unique_id">
+            <button onclick="use_id()">Go</button>
+        </details>
         <div id="bottom"></div>
     </div>
 
     <script>
-        function daily() {
-            location.href = "puzzle.html?1|0|0|0|0|0|0";
+        function daily(val) {
+            location.href = "puzzle.html?1|" + val + "|0|0|0|0|0";
         }
         function use_id() {
             let id = document.getElementById("unique_id").value.trim();

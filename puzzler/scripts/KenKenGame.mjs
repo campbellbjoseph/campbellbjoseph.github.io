@@ -30,7 +30,7 @@ export class KenKenGame {
         
         switch (parsed.mode) {
             case 'daily':
-                this._handleDailyPuzzle();
+                this._handleDailyPuzzle(parsed.params);
                 break;
             case 'load':
                 this._loadPuzzle(parsed.params.puzzleId);
@@ -51,25 +51,34 @@ export class KenKenGame {
     /**
      * Handles daily puzzle mode
      */
-    _handleDailyPuzzle() {
+    _handleDailyPuzzle(params) {
+        let val = params.type
         const today = new Date().toDateString();
-        const storedDate = localStorage.getItem('puzzleDate');
-        const storedPuzzle = localStorage.getItem('puzzleOfTheDay');
-        
-        if (storedDate === today && storedPuzzle) {
-            // Use cached daily puzzle
-            location.href = `puzzle.html?0|${storedPuzzle}`;
-        } else {
-            // Generate new daily puzzle
-            const puzzle = generateDailyPuzzle();
-            const puzzleId = encode(puzzle);
-            
-            localStorage.setItem('puzzleOfTheDay', puzzleId);
-            localStorage.setItem('puzzleDate', today);
-            
-            location.href = `puzzle.html?0|${puzzleId}`;
+        // const storedDate = localStorage.getItem('puzzleDate');
+        // const storedPuzzle = localStorage.getItem('puzzleOfTheDay');
+        let x = 0;
+        let y = 0;
+        if (val == 0) {
+            x = 6;
+            y = 0;
         }
-    }
+        if (val == 1) {
+            x = 6;
+            y = 2;
+        }
+        if (val == 2) {
+            x = 8;
+            y = 2;
+        }
+        
+        const puzzle = generateDailyPuzzle(x, y);
+        const puzzleId = encode(puzzle);
+            
+            // localStorage.setItem('puzzleOfTheDay', puzzleId);
+            // localStorage.setItem('puzzleDate', today);
+            
+        location.href = `puzzle.html?0|${puzzleId}`;
+        }
 
     /**
      * Loads a puzzle from encoded ID

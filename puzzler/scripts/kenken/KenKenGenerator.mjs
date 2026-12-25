@@ -88,7 +88,7 @@ export class KenKenPuzzle {
  * @param {number} difficulty - Difficulty level (0-2)
  * @returns {{cageGrid: number[][], cages: Map<number, [number, number][]>}}
  */
-export function generateCages(n, difficulty) {
+export function generateCages(n, difficulty, rng = Math.random) {
     const cageGrid = createEmptyGrid(n);
     const cageSizes = DIFFICULTY_CAGE_SIZES[difficulty];
     const cages = new Map();
@@ -98,7 +98,7 @@ export function generateCages(n, difficulty) {
     
     while (slotsLeft > 0) {
         // Pick random cage size
-        const targetSize = cageSizes[Math.floor(Math.random() * cageSizes.length)];
+        const targetSize = cageSizes[Math.floor(rng() * cageSizes.length)];
         
         // Find first empty cell (root of new cage)
         let root = null;
@@ -129,7 +129,7 @@ export function generateCages(n, difficulty) {
             
             // Add neighbors in random order
             const shuffledDirs = [...directions];
-            shuffleArray(shuffledDirs);
+            shuffleArray(shuffledDirs, rng);
             
             for (const [dr, dc] of shuffledDirs) {
                 const nr = r + dr;
@@ -156,7 +156,7 @@ export function generateCages(n, difficulty) {
  * @param {{mod: boolean, gcd: boolean, lcm: boolean, zero: boolean, hidden: boolean}} specialFlags
  * @returns {{cageObjects: Cage[], hasSpecial: boolean, hiddenCageId: number|null}}
  */
-export function assignOperators(grid, cages, specialFlags) {
+export function assignOperators(grid, cages, specialFlags, rng = Math.random) {
     const n = grid.length;
     const cageObjects = [];
     let hasSpecial = false;
@@ -194,7 +194,7 @@ export function assignOperators(grid, cages, specialFlags) {
         const maxAttempts = 50;
         
         do {
-            operator = operators[Math.floor(Math.random() * operators.length)];
+            operator = operators[Math.floor(rng() * operators.length)];
             target = calculateCageValue(grid, cells, operator);
             attempts++;
         } while (target === -1 && attempts < maxAttempts);
@@ -334,15 +334,15 @@ export function validateHiddenClue(n, cages, hiddenCageId, hiddenValue, zeroAllo
  * @param {number} maxAttempts - Maximum generation attempts
  * @returns {KenKenPuzzle|null}
  */
-export function generatePuzzle(n, difficulty, specialFlags, maxAttempts = 100) {
+export function generatePuzzle(n, difficulty, specialFlags, maxAttempts = 100, rng = Math.random) {
     const needsSpecial = specialFlags.mod || specialFlags.gcd || specialFlags.lcm;
     
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
         // Generate solution grid
-        const solution = generateLatinSquare(n, specialFlags.zero);
+        const solution = generateLatinSquare(n, specialFlags.zero, rng);
         
         // Generate cages
-        const { cages } = generateCages(n, difficulty);
+        const { cages } = generateCages(n, difficulty, rng);
         
         // Check for interior single-cell cage if hidden clues needed
         if (specialFlags.hidden) {
@@ -360,7 +360,7 @@ export function generatePuzzle(n, difficulty, specialFlags, maxAttempts = 100) {
         }
         
         // Assign operators
-        const { cageObjects, hasSpecial, hiddenCageId } = assignOperators(solution, cages, specialFlags);
+        const { cageObjects, hasSpecial, hiddenCageId } = assignOperators(solution, cages, specialFlags, rng);
         
         // Check special operator requirement
         if (needsSpecial && !hasSpecial) continue;
@@ -408,30 +408,51 @@ export function generatePuzzle(n, difficulty, specialFlags, maxAttempts = 100) {
     return null;
 }
 
-/**
- * Generates a daily puzzle based on date
- * @param {Date} date 
- * @returns {KenKenPuzzle}
- */
-export function generateDailyPuzzle(date = new Date()) {
-    // Seed based on date
-    const seed = date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
-    const randomValue = (Math.sin(seed) * 10000) % 1;
-    const x = Math.floor(Math.abs(randomValue) * 1000);
-    
-    // Determine puzzle parameters from seed
-    const n = (x % 3) + 6; // 6, 7, or 8
-    const difficulty = Math.floor(Math.random() * 3);
-    const hasHidden = (x % 5) === 0;
-    
+export function generateDailyPuzzle(size = 6, diff = 0) {
+    const date = new Date();
+    // Use a consistent UTC date across all users.
+    const dateKey = date.toISOString().split('T')[0];
+
+    // Include a version number so generation can be changed
+    // in the future without affecting previous versions.
+    const seedString = `kenken-v1-${dateKey}`;
+
+    // Convert string seed to a numeric hash.
+    let seed = 0;
+    for (let i = 0; i < seedString.length; i++) {
+        seed = Math.imul(31, seed) + seedString.charCodeAt(i);
+        seed |= 0;
+    }
+
+    const rng = createSeededRandom(seed);
+
+    // Determine puzzle parameters using the seeded RNG.
+    const n = size;
+    const difficulty = diff;
+    const z = rng() < 0.1;
+    const hasHidden = rng() < 0.2;
+
     const specialFlags = {
         mod: false,
         gcd: false,
         lcm: false,
-        zero: false,
+        zero: z,
         hidden: hasHidden
     };
-    
-    return generatePuzzle(n, difficulty, specialFlags, 100);
+
+    return generatePuzzle(n, difficulty, specialFlags, 100, rng);
 }
 
+/**
+ * Creates a deterministic random number generator.
+ * @param {number} seed
+ * @returns {() => number}
+ */
+function createSeededRandom(seed) {
+    return function() {
+        let t = seed += 0x6D2B79F5;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
