@@ -1,13 +1,14 @@
 /**
  * Killer Sudoku-specific constraints
- * Cage sums with no-repeat rule
+ * Cage sums; digits may repeat where Sudoku rules allow it
  */
 
 import { Constraint } from '../core/Constraint.mjs';
 
 /**
  * Killer Sudoku cage constraint
- * Sum of values must equal target, and no value can repeat within the cage
+ * Values must sum to the target. Repeats are left to the row, column,
+ * box and diagonal constraints.
  */
 export class KillerCageConstraint extends Constraint {
     /**
@@ -51,51 +52,33 @@ export class KillerCageConstraint extends Constraint {
             }
         }
 
-        // Check no-repeat rule: value cannot already exist in cage
-        if (values.includes(value)) {
-            return false;
-        }
-
         // Add the new value
         values.push(value);
         const isComplete = values.length === this.cells.length;
 
-        return validateKillerCage(values, this.target, isComplete, n);
+        return validateKillerCage(values, this.target, isComplete, n, this.cells.length);
     }
 }
 
 /**
- * Validates a Killer Sudoku cage (sum + uniqueness)
+ * Validates a Killer Sudoku cage sum
  * @param {number[]} values - Current values in cage
  * @param {number} target - Target sum
  * @param {boolean} isComplete - Whether all cells are filled
  * @param {number} n - Grid size
+ * @param {number} cageSize - Number of cells in the cage
  * @returns {boolean} True if valid
  */
-export function validateKillerCage(values, target, isComplete, n) {
-    // Check for duplicates
-    const uniqueValues = new Set(values);
-    if (uniqueValues.size !== values.length) {
-        return false;
-    }
-
+export function validateKillerCage(values, target, isComplete, n, cageSize) {
     const sum = values.reduce((a, b) => a + b, 0);
 
     if (isComplete) {
         return sum === target;
     }
 
-    // Partial validation: sum must not exceed target
-    if (sum >= target) {
-        return false;
-    }
-
-    // Check if remaining cells can possibly reach target
-    const remaining = target - sum;
-    const cellsLeft = values.length; // This would need cage size passed in
-    // For now, just check sum doesn't exceed
-    
-    return true;
+    // Each empty cell adds at least 1 and at most n
+    const cellsLeft = cageSize - values.length;
+    return sum + cellsLeft <= target && sum + cellsLeft * n >= target;
 }
 
 /**
@@ -191,21 +174,13 @@ export function getValidCombinations(n, target, cageSize) {
 }
 
 /**
- * Checks if a sum is achievable with given cage size
+ * Checks if a sum is achievable with given cage size (loose bound,
+ * because digits may repeat)
  * @param {number} n - Grid size
  * @param {number} target - Target sum
  * @param {number} cageSize - Number of cells
  * @returns {boolean} True if achievable
  */
 export function isSumAchievable(n, target, cageSize) {
-    if (cageSize > n) return false;
-    
-    // Minimum sum: 1 + 2 + ... + cageSize
-    const minSum = (cageSize * (cageSize + 1)) / 2;
-    
-    // Maximum sum: (n - cageSize + 1) + ... + n
-    const maxSum = (cageSize * (2 * n - cageSize + 1)) / 2;
-    
-    return target >= minSum && target <= maxSum;
+    return target >= cageSize && target <= cageSize * n;
 }
-

@@ -4,8 +4,9 @@
 
 import { createEmptyGrid, isValidCoord, shuffleArray, cloneGrid } from '../core/Grid.mjs';
 import { RowColumnUniqueness, BoxUniqueness, DiagonalUniqueness, CompositeConstraint } from '../core/Constraint.mjs';
-import { Solver, createPossibleValuesMap } from '../core/Solver.mjs';
-import { KillerCageConstraint, isSumAchievable } from './SudokuConstraints.mjs';
+import { createPossibleValuesMap } from '../core/Solver.mjs';
+import { KillerSolver } from './KillerSolver.mjs';
+import { KillerCageConstraint } from './SudokuConstraints.mjs';
 
 /**
  * Box dimension configurations for different grid sizes
@@ -21,9 +22,9 @@ const BOX_CONFIGS = {
  * Difficulty settings for cage sizes
  */
 const DIFFICULTY_CAGE_SIZES = {
-    0: [1, 2, 2, 2, 2, 3, 3, 3],           // Easy - reduced single cells
-    1: [2, 2, 2, 3, 3, 3, 4],         // Medium - no single cells
-    2: [2, 2, 3, 3, 3, 4, 4, 5]       // Hard - no single cells
+    0: [1, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3],           // Easy - reduced single cells
+    1: [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4],         // Medium - no single cells
+    2: [1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5]      // Hard - no single cells
 };
 
 /**
@@ -156,7 +157,7 @@ export function generateSudokuGrid(n, boxRows, boxCols, sudokuX = false) {
 
 /**
  * Generates cages using random BFS expansion
- * Ensures no cage has duplicate values from the solution
+ * Cages may hold repeated digits where Sudoku rules allow it
  * @param {number[][]} grid - Solution grid
  * @param {number} n - Grid size
  * @param {number} difficulty - Difficulty level (0-2)
@@ -186,9 +187,8 @@ export function generateCages(grid, n, difficulty) {
         
         if (!root) break;
         
-        // BFS expansion - but only add cells with unique values
+        // BFS expansion
         const cageCells = [];
-        const cageValues = new Set();
         const queue = [root];
         const directions = [[-1, 0], [0, -1], [1, 0], [0, 1]];
         const visited = new Set();
@@ -204,13 +204,8 @@ export function generateCages(grid, n, difficulty) {
             // Skip if already assigned to a cage
             if (cageGrid[r][c] !== -1) continue;
             
-            // Check if this value would create a duplicate in the cage
-            const cellValue = grid[r][c];
-            if (cageValues.has(cellValue)) continue;
-            
             // Add to cage
             cageCells.push(current);
-            cageValues.add(cellValue);
             cageGrid[r][c] = currentCageId;
             
             // Add neighbors in random order
@@ -282,12 +277,66 @@ export function precomputePossibleValues(n, cages) {
     return createPossibleValuesMap(n, false, null);
 }
 
+/** Splits `cells` into random connected pieces, with sizes drawn from `sizes` */
+function partitionRegion(cells, sizes) {
+    const minSize = Math.min(...sizes);
+    const free = new Map(cells.map(cell => [`${cell[0]}-${cell[1]}`, cell]));
+    const neighbours = ([r, c]) => [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]]
+        .map(([nr, nc]) => free.get(`${nr}-${nc}`))
+        .filter(Boolean);
+    const pieces = [];
+
+    while (free.size > 0) {
+        // Start from the most hemmed-in cell so fewer cells get stranded
+        const order = [...free.values()];
+        shuffleArray(order);
+        order.sort((a, b) => neighbours(a).length - neighbours(b).length);
+
+        const size = sizes[Math.floor(Math.random() * sizes.length)];
+        const piece = [order[0]];
+        free.delete(`${order[0][0]}-${order[0][1]}`);
+        while (piece.length < size) {
+            const frontier = piece.flatMap(neighbours);
+            if (frontier.length === 0) break;
+            const next = frontier[Math.floor(Math.random() * frontier.length)];
+            if (!free.delete(`${next[0]}-${next[1]}`)) continue;
+            piece.push(next);
+        }
+        if (piece.length < minSize) return null;
+        pieces.push(piece);
+    }
+    return pieces;
+}
+
 /**
- * Generates a valid Killer Sudoku puzzle
- * @param {number} n - Grid size (4, 6, 9, or 12)
+ * Redraws the cage containing `cell` together with one neighbouring cage
+ * @returns {[number, number][][]|null} New list of cage cell arrays
+ */
+function redrawAround(layout, cell, sizes) {
+    const owner = new Map();
+    layout.forEach((cells, i) => cells.forEach(([r, c]) => owner.set(`${r}-${c}`, i)));
+
+    const first = owner.get(`${cell[0]}-${cell[1]}`);
+    const adjacent = layout[first]
+        .flatMap(([r, c]) => [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]])
+        .map(([r, c]) => owner.get(`${r}-${c}`))
+        .filter(i => i !== undefined && i !== first);
+    const second = adjacent[Math.floor(Math.random() * adjacent.length)];
+
+    const pieces = partitionRegion([...layout[first], ...layout[second]], sizes);
+    return pieces && [...layout.filter((_, i) => i !== first && i !== second), ...pieces];
+}
+
+/**
+ * Generates a valid Killer Sudoku puzzle with exactly one solution
+ *
+ * Starts from random cages, then keeps redrawing cages around cells where
+ * a second solution differs until only the intended solution is left.
+ *
+ * @param {number} n - Grid size (4, 6 or 9)
  * @param {number} difficulty - Difficulty (0-2)
  * @param {boolean} sudokuX - Whether to enforce diagonal constraints
- * @param {number} maxAttempts - Maximum generation attempts
+ * @param {number} maxAttempts - Maximum fresh grids to try
  * @returns {KillerSudokuPuzzle|null}
  */
 export function generatePuzzle(n, difficulty, sudokuX = false, maxAttempts = 50) {
@@ -296,44 +345,54 @@ export function generatePuzzle(n, difficulty, sudokuX = false, maxAttempts = 50)
         console.error(`Unsupported grid size: ${n}`);
         return null;
     }
-    
+
     const { rows: boxRows, cols: boxCols } = boxConfig;
-    
+    const sizes = DIFFICULTY_CAGE_SIZES[difficulty] || DIFFICULTY_CAGE_SIZES[0];
+    const minSize = Math.min(...sizes);
+    const maxCages = 52; // one CHAR_SET character per cage ID
+
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        // Generate valid Sudoku solution (with diagonal constraints if sudokuX)
         const solution = generateSudokuGrid(n, boxRows, boxCols, sudokuX);
         if (!solution) continue;
-        
-        // Generate cages
-        const { cages } = generateCages(solution, n, difficulty);
-        
-        // Verify all cage sums are valid
-        let validCages = true;
-        for (const cage of cages) {
-            if (!isSumAchievable(n, cage.target, cage.cells.length)) {
-                validCages = false;
-                break;
+
+        const toCages = layout => layout.map((cells, id) => new KillerCage(
+            id, cells, cells.reduce((sum, [r, c]) => sum + solution[r][c], 0)));
+
+        let layout = generateCages(solution, n, difficulty).cages.map(cage => cage.cells);
+
+        for (let step = 0; step < 400; step++) {
+            // Cells where a wrong solution differs from the intended one
+            let differing = [];
+            const small = layout.some(cells => cells.length < minSize);
+
+            if (layout.length <= maxCages) {
+                const solver = new KillerSolver(n, boxRows, boxCols, toCages(layout), sudokuX);
+                const { solutions, aborted } = solver.solve(2, 3000);
+                const other = solutions.find(grid =>
+                    grid.some((row, r) => row.some((v, c) => v !== solution[r][c])));
+
+                if (!other && !aborted && !small) {
+                    return new KillerSudokuPuzzle(
+                        n, boxRows, boxCols, toCages(layout), solution, difficulty, sudokuX);
+                }
+                if (other) {
+                    other.forEach((row, r) => row.forEach((v, c) => {
+                        if (v !== solution[r][c]) differing.push([r, c]);
+                    }));
+                }
             }
+
+            // Cages below the minimum size get fixed first
+            if (small) differing = layout.filter(cells => cells.length < minSize).flat();
+            if (differing.length === 0) {
+                differing = layout[Math.floor(Math.random() * layout.length)];
+            }
+
+            const cell = differing[Math.floor(Math.random() * differing.length)];
+            layout = redrawAround(layout, cell, sizes) || layout;
         }
-        if (!validCages) continue;
-        
-        // Create constraints and verify unique solution
-        const constraints = createConstraints(n, boxRows, boxCols, cages, sudokuX);
-        const possibleValues = precomputePossibleValues(n, cages);
-        const initialGrid = createEmptyGrid(n);
-        
-        const solver = new Solver(n, constraints, possibleValues);
-        const solutionCount = solver.countSolutions(initialGrid, 2);
-        
-        if (solutionCount !== 1) {
-            console.log(`Attempt ${attempt + 1}: ${solutionCount} solutions, retrying...`);
-            continue;
-        }
-        
-        console.log(`Puzzle generated in ${attempt + 1} attempts`);
-        return new KillerSudokuPuzzle(n, boxRows, boxCols, cages, solution, difficulty, sudokuX);
     }
-    
+
     console.log(`Failed to generate puzzle after ${maxAttempts} attempts`);
     return null;
 }
@@ -346,4 +405,3 @@ export function generatePuzzle(n, difficulty, sudokuX = false, maxAttempts = 50)
 export function getBoxConfig(n) {
     return BOX_CONFIGS[n] || null;
 }
-

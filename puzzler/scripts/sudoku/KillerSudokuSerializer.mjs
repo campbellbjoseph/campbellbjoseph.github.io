@@ -3,12 +3,10 @@
  */
 
 import { createEmptyGrid } from '../core/Grid.mjs';
-import { Solver } from '../core/Solver.mjs';
+import { KillerSolver } from './KillerSolver.mjs';
 import { 
     KillerCage, 
     KillerSudokuPuzzle, 
-    createConstraints, 
-    precomputePossibleValues,
     getBoxConfig 
 } from './KillerSudokuGenerator.mjs';
 
@@ -110,12 +108,8 @@ export function decode(puzzleId) {
     }
     
     // Solve to get solution (with diagonal constraints if sudokuX)
-    const constraints = createConstraints(n, boxConfig.rows, boxConfig.cols, cages, sudokuX);
-    const possibleValues = precomputePossibleValues(n, cages);
-    const initialGrid = createEmptyGrid(n);
-    
-    const solver = new Solver(n, constraints, possibleValues);
-    const solution = solver.solve(initialGrid);
+    const solver = new KillerSolver(n, boxConfig.rows, boxConfig.cols, cages, sudokuX);
+    const solution = solver.solve(1).solutions[0] || null;
     
     return new KillerSudokuPuzzle(
         n, 
@@ -184,4 +178,3 @@ export function createNewPuzzleUrl(puzzle) {
     const sudokuX = specialFlags?.sudokuX ? '1' : '0';
     return `puzzle.html?${n}|${difficulty}|${sudokuX}`;
 }
-
