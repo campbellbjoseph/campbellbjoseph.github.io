@@ -63,7 +63,7 @@ export function encode(puzzle) {
         // Operator
         encoded += OP_TO_CHAR[cage.operator];
         // Value (split into low and high parts for large values)
-        const valueLow = cage.target % OP_CHAR_SET.length;
+        const valueLow = cage.target % OP_CHAR_SET.length; // 1680 % 52 = 
         const valueHigh = Math.floor(cage.target / OP_CHAR_SET.length);
         encoded += OP_CHAR_SET[valueLow] + valueHigh;
         encoded += '*';
@@ -122,7 +122,7 @@ export function decode(puzzleId) {
         const cageId = OP_CHAR_SET.indexOf(opPart[0]);
         const operator = CHAR_TO_OP[opPart[1]];
         const valueLow = OP_CHAR_SET.indexOf(opPart[2]);
-        const valueHigh = parseInt(opPart[3]) || 0;
+        const valueHigh = parseInt(opPart.slice(3)) || 0;
         const target = valueHigh * OP_CHAR_SET.length + valueLow;
         
         cageOperators[cageId] = { operator, target };

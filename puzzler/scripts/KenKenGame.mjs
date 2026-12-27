@@ -73,6 +73,7 @@ export class KenKenGame {
         
         const puzzle = generateDailyPuzzle(x, y);
         const puzzleId = encode(puzzle);
+        //console.log(puzzleId);
             
             // localStorage.setItem('puzzleOfTheDay', puzzleId);
             // localStorage.setItem('puzzleDate', today);
