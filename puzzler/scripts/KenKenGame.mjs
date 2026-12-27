@@ -57,7 +57,8 @@ export class KenKenGame {
         const [x, y] = sizes[type];
 
         // Local date: this should match how generateDailyPuzzle seeds
-        const date = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
+        let date = new Date();
+        date = date.toISOString().split('T')[0]; // YYYY-MM-DD
         const puzzleId = encode(generateDailyPuzzle(x, y));
 
         // Remember that this ID is a daily puzzle, and for which day
@@ -255,7 +256,7 @@ export class KenKenGame {
 
         if (!wasComplete && required.every(id => solved.has(id))) {
             // Short delay so the win screen appears first
-            setTimeout(() => alert('🎉 You solved all the daily KenKens!'), 300);
+            setTimeout(() => alert('🎉 You solved all the daily KenKens! Return to the menu to see your prize!'), 300);
         }
     }
 

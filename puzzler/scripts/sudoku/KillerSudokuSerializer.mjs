@@ -11,7 +11,7 @@ import {
 } from './KillerSudokuGenerator.mjs';
 
 // Character sets for encoding (URL-safe)
-const CHAR_SET = "ugMyQszjSnLoDBfVOPrTNvYEJmKbRixItceClXqkAFUHdGwZahpW";
+const CHAR_SET = "dneLIWrcSANCYsKpZyXObDUTkEPQJqtHFiBlRvaMgVujwmzohxfG";
 
 /**
  * Encodes a puzzle to a shareable ID string
@@ -143,6 +143,14 @@ export function parseQueryString(queryString) {
         return {
             mode: 'load',
             params: { puzzleId }
+        };
+    } else if (modeIndicator === 1) {
+        // Daily puzzle
+        return {
+            mode: 'daily',
+            params: {
+                type: parts[1]
+            }
         };
     } else {
         // Generate new puzzle

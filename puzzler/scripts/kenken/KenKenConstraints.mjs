@@ -256,7 +256,7 @@ export function getPossibleValuesForCage(n, operator, target, zeroAllowed) {
  * @param {string} operator - Operator to use
  * @returns {number} Calculated value, or -1 if invalid
  */
-export function calculateCageValue(grid, cells, operator) {
+export function calculateCageValue(grid, cells, operator, rng = Math.random) {
     const values = cells.map(([r, c]) => grid[r][c]);
 
     switch (operator) {
@@ -285,7 +285,7 @@ export function calculateCageValue(grid, cells, operator) {
             const small = Math.min(...values);
             if (small === 0 || big * small === 0) return -1;
             // Skip if result would be 0 (too easy) - random chance
-            if (big % small === 0 && Math.random() > 0.2) return -1;
+            if (big % small === 0 && rng() > 0.2) return -1;
             return big % small;
         }
         
@@ -293,7 +293,7 @@ export function calculateCageValue(grid, cells, operator) {
             if (values.includes(0)) return -1;
             const result = gcdArray(values);
             // Skip if result is 1 (too common) - random chance
-            if (result === 1 && Math.random() > 0.2) return -1;
+            if (result === 1 && rng() > 0.2) return -1;
             return result;
         }
         

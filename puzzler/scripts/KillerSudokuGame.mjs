@@ -3,7 +3,7 @@
  * Orchestrates puzzle generation, rendering, and gameplay
  */
 
-import { generatePuzzle } from './sudoku/KillerSudokuGenerator.mjs';
+import { generatePuzzle, generateDailyPuzzle } from './sudoku/KillerSudokuGenerator.mjs';
 import { encode, decode, parseQueryString, createNewPuzzleUrl } from './sudoku/KillerSudokuSerializer.mjs';
 import { GameState } from './ui/GameState.mjs';
 import { BoardRenderer } from './ui/BoardRenderer.mjs';
@@ -32,6 +32,9 @@ export class KillerSudokuGame {
             case 'load':
                 this._loadPuzzle(parsed.params.puzzleId);
                 break;
+            case 'daily':
+                this._handleDailyPuzzle(parsed.params);
+                break;
             case 'generate':
                 this._generatePuzzle(parsed.params);
                 break;
@@ -44,6 +47,23 @@ export class KillerSudokuGame {
                 location.href = 'index.html';
         }
     }
+
+    /**
+         * Handles daily puzzle mode
+         */
+        _handleDailyPuzzle(params) {
+            const type = Number(params.type);
+            const sizes = [[9, 0], [9, 1]];
+            const [x, y] = sizes[type];
+    
+            let date = new Date();
+            date = date.toISOString().split('T')[0]; // YYYY-MM-DD
+            const puzzleId = encode(generateDailyPuzzle(x, y));
+    
+            // Remember that this ID is a daily puzzle, and for which day
+            localStorage.setItem(puzzleId, JSON.stringify({ type, date }));
+            location.replace(`puzzle.html?0|${puzzleId}`);
+        }
 
     /**
      * Loads a puzzle from encoded ID
@@ -206,6 +226,30 @@ export class KillerSudokuGame {
             () => this._playAgain(),
             () => this._tryAgain()
         );
+
+        this._recordDailyWin();
+    }
+
+    _recordDailyWin() {
+        const parsed = parseQueryString(location.search.substring(1));
+        if (parsed.mode !== 'load') return;
+
+        const info = JSON.parse(localStorage.getItem(parsed.params.puzzleId));
+        if (!info?.date) return; // not a daily puzzle
+
+        const progress = JSON.parse(localStorage.getItem('dailyProgress')) || {};
+        const solved = new Set(progress[info.date]);
+        const required = ['sudoku-0', 'sudoku-1'];
+        const wasComplete = required.every(id => solved.has(id));
+
+        solved.add(`kenken-${info.type}`);
+        progress[info.date] = [...solved];
+        localStorage.setItem('dailyProgress', JSON.stringify(progress));
+
+        if (!wasComplete && required.every(id => solved.has(id))) {
+            // Short delay so the win screen appears first
+            setTimeout(() => alert('🎉 You solved all the daily Sudokus! Return to the menu to see your prize!'), 300);
+        }
     }
 
     /**

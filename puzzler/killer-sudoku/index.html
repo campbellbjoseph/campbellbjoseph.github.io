@@ -55,8 +55,8 @@
             font-size: 1em;
         }
 
-        .container button {
-            background-color: #e74c3c;
+        .normal-button {
+            background-color: #4CAF50;
             color: white;
             padding: 10px 15px;
             border: none;
@@ -68,7 +68,125 @@
         }
 
         .container button:hover {
-            background-color: #c0392b;
+            background-color: #45a049;
+        }
+
+        .container a {
+            text-decoration: none;
+            color: #4CAF50;
+            display: block;
+            margin-top: 20px;
+        }
+
+        .container a:hover {
+            text-decoration: underline;
+        }
+
+        .checkbox-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            text-align: left;
+        }
+
+        .checkbox-group label {
+            flex: 1;
+            text-align: center;
+        }
+
+        #bottom {
+            margin-top: 20px;
+            text-align: left;
+            font-size: 0.9em;
+        }
+
+        details {
+            margin: 15px 0;
+            text-align: left;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: bold;
+            padding: 8px;
+        }
+
+        details[open] {
+            padding-bottom: 10px;
+        }
+
+        details input {
+            margin: 5px;
+        }
+
+        .daily-buttons {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin: 18px 0 24px;
+        }
+
+        .circle-button.solved {
+            background-color: #fff;
+            color: #8500bd;
+            border: 2px solid #8500bd;
+        }
+
+        .container .circle-button.solved:hover {
+            background-color: #8500bd;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(133, 0, 189, 0.25);
+        }
+
+        .trophy {
+            position: fixed;
+            left: 0;
+            top: 0;
+            font-size: 48px;
+            pointer-events: none; /* trophies never block clicks */
+            z-index: 1000;
+        }
+
+        .circle-button {
+            width: 112px;
+            height: 112px;
+            flex: 0 0 112px;
+            box-sizing: border-box;
+            border-radius: 50%;
+            background-color: #fff;
+            color: #2878c8;
+            border: 2px solid #2878c8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease,
+                        transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .container .circle-button:hover {
+            background-color: #2878c8;
+            color: #fff;
+            transform: translateY(-3px);
+            box-shadow: 0 4px 10px rgba(40, 120, 200, 0.25);
+        }
+
+        .circle-button:focus-visible {
+            outline: 3px solid rgba(40, 120, 200, 0.35);
+            outline-offset: 3px;
+        }
+
+        @media (max-width: 420px) {
+            .circle-button {
+                width: 96px;
+                height: 96px;
+                flex-basis: 96px;
+                font-size: 14px;
+            }
         }
 
         .container a {
@@ -166,6 +284,12 @@
         <a href="../../puzzler/index.html">Play KenKen instead</a>
         <a href="../../index.html">Home</a>
         <hr>
+
+        <h3>Daily Puzzles</h3>
+        <div class="daily-buttons">
+            <button type="button" class="circle-button" onclick="daily(0)"><b>9x9 X Easy</b></button>
+            <button type="button" class="circle-button" onclick="daily(1)"><b>9x9 X Hard</b></button>
+        </div>
         
         <div>
             <label>Grid Size:</label>
@@ -192,8 +316,8 @@
         </div>
 
         <br>
-        <button onclick="proceed()">Start</button>
-        <button onclick="display()" id="inst">Instructions</button>
+        <button class="normal-button" onclick="proceed()">Start</button>
+        <button class="normal-button" onclick="display()" id="inst">Instructions</button>
         <hr>
 
         <details>
@@ -209,6 +333,75 @@
 
     <script>
         let selectedSize = 9;
+
+        function daily(val) {
+            location.href = "puzzle.html?1|" + val + "|0|0|0|0|0";
+        }
+
+        function updateDailyStatus() {
+            const date = new Date().toLocaleDateString('en-CA');
+            let solved = [];
+            try {
+                const progress = JSON.parse(localStorage.getItem('dailyProgress')) || {};
+                solved = progress[date] || [];
+            } catch {
+                // Missing or unreadable storage: show nothing as solved
+            }
+
+            const buttons = document.querySelectorAll('.daily-buttons .circle-button');
+            buttons.forEach((button, type) => {
+                button.classList.toggle('solved', solved.includes(`sudoku-${type}`));
+            });
+
+            const allSolved = [0, 1].every(type => solved.includes(`sudoku-${type}`));
+            if (!allSolved) {
+                document.querySelectorAll('.trophy').forEach(t => t.remove());
+            } else if (!document.querySelector('.trophy')) {
+                for (let i = 0; i < 5; i++) launchTrophy();
+            }
+        }
+
+        function launchTrophy() {
+            const el = document.createElement('div');
+            el.className = 'trophy';
+            el.textContent = '🏆';
+            el.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(el);
+
+            const maxX = () => document.documentElement.clientWidth - el.offsetWidth;
+            const maxY = () => document.documentElement.clientHeight - el.offsetHeight;
+
+            let x = Math.random() * maxX();
+            let y = Math.random() * maxY();
+            let dx = (Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * 120); // pixels per second
+            let dy = (Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * 120);
+
+            el.style.transform = `translate(${x}px, ${y}px)`;
+
+            // For people who turn off animations, leave the trophies still
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            let last = performance.now();
+            function step(now) {
+                if (!el.isConnected) return; // stop once removed
+                const seconds = Math.min((now - last) / 1000, 0.05);
+                last = now;
+                x += dx * seconds;
+                y += dy * seconds;
+
+                if (x <= 0) dx = Math.abs(dx);
+                if (x >= maxX()) dx = -Math.abs(dx);
+                if (y <= 0) dy = Math.abs(dy);
+                if (y >= maxY()) dy = -Math.abs(dy);
+
+                el.style.transform = `translate(${x}px, ${y}px)`;
+                requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        // Runs on first load and when returning with the Back button
+        window.addEventListener('pageshow', updateDailyStatus);
 
         function selectSize(size) {
             selectedSize = size;

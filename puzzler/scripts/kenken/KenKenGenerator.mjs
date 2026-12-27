@@ -195,7 +195,7 @@ export function assignOperators(grid, cages, specialFlags, rng = Math.random) {
         
         do {
             operator = operators[Math.floor(rng() * operators.length)];
-            target = calculateCageValue(grid, cells, operator);
+            target = calculateCageValue(grid, cells, operator, rng);
             attempts++;
         } while (target === -1 && attempts < maxAttempts);
         
@@ -415,7 +415,7 @@ export function generateDailyPuzzle(size = 6, diff = 0) {
 
     // Include a version number so generation can be changed
     // in the future without affecting previous versions.
-    const seedString = `kenken-v1-${dateKey}`;
+    const seedString = `kenken-v2-${dateKey}`;
 
     // Convert string seed to a numeric hash.
     let seed = 0;
