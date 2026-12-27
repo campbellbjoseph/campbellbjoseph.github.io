@@ -132,6 +132,27 @@
             margin: 18px 0 24px;
         }
 
+        .circle-button.solved {
+            background-color: #fff;
+            color: #8500bd;
+            border: 2px solid #8500bd;
+        }
+
+        .container .circle-button.solved:hover {
+            background-color: #8500bd;
+            color: #fff;
+            box-shadow: 0 4px 10px rgba(133, 0, 189, 0.25);
+        }
+
+        .trophy {
+            position: fixed;
+            left: 0;
+            top: 0;
+            font-size: 48px;
+            pointer-events: none; /* trophies never block clicks */
+            z-index: 1000;
+        }
+
         .circle-button {
             width: 112px;
             height: 112px;
@@ -220,9 +241,75 @@
     </div>
 
     <script>
+        function updateDailyStatus() {
+            const date = new Date().toLocaleDateString('en-CA');
+            let solved = [];
+            try {
+                const progress = JSON.parse(localStorage.getItem('dailyProgress')) || {};
+                solved = progress[date] || [];
+            } catch {
+                // Missing or unreadable storage: show nothing as solved
+            }
+
+            const buttons = document.querySelectorAll('.daily-buttons .circle-button');
+            buttons.forEach((button, type) => {
+                button.classList.toggle('solved', solved.includes(`kenken-${type}`));
+            });
+
+            const allSolved = [0, 1, 2].every(type => solved.includes(`kenken-${type}`));
+            if (!allSolved) {
+                document.querySelectorAll('.trophy').forEach(t => t.remove());
+            } else if (!document.querySelector('.trophy')) {
+                for (let i = 0; i < 5; i++) launchTrophy();
+            }
+        }
+
+        function launchTrophy() {
+            const el = document.createElement('div');
+            el.className = 'trophy';
+            el.textContent = '🏆';
+            el.setAttribute('aria-hidden', 'true');
+            document.body.appendChild(el);
+
+            const maxX = () => document.documentElement.clientWidth - el.offsetWidth;
+            const maxY = () => document.documentElement.clientHeight - el.offsetHeight;
+
+            let x = Math.random() * maxX();
+            let y = Math.random() * maxY();
+            let dx = (Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * 120); // pixels per second
+            let dy = (Math.random() < 0.5 ? -1 : 1) * (80 + Math.random() * 120);
+
+            el.style.transform = `translate(${x}px, ${y}px)`;
+
+            // For people who turn off animations, leave the trophies still
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+            let last = performance.now();
+            function step(now) {
+                if (!el.isConnected) return; // stop once removed
+                const seconds = Math.min((now - last) / 1000, 0.05);
+                last = now;
+                x += dx * seconds;
+                y += dy * seconds;
+
+                if (x <= 0) dx = Math.abs(dx);
+                if (x >= maxX()) dx = -Math.abs(dx);
+                if (y <= 0) dy = Math.abs(dy);
+                if (y >= maxY()) dy = -Math.abs(dy);
+
+                el.style.transform = `translate(${x}px, ${y}px)`;
+                requestAnimationFrame(step);
+            }
+            requestAnimationFrame(step);
+        }
+
+        // Runs on first load and when returning with the Back button
+        window.addEventListener('pageshow', updateDailyStatus);
+
         function daily(val) {
             location.href = "puzzle.html?1|" + val + "|0|0|0|0|0";
         }
+        
         function use_id() {
             let id = document.getElementById("unique_id").value.trim();
             if (id === '') {

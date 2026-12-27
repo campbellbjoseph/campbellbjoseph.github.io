@@ -52,34 +52,18 @@ export class KenKenGame {
      * Handles daily puzzle mode
      */
     _handleDailyPuzzle(params) {
-        let val = params.type
-        const today = new Date().toDateString();
-        // const storedDate = localStorage.getItem('puzzleDate');
-        // const storedPuzzle = localStorage.getItem('puzzleOfTheDay');
-        let x = 0;
-        let y = 0;
-        if (val == 0) {
-            x = 6;
-            y = 0;
-        }
-        if (val == 1) {
-            x = 6;
-            y = 2;
-        }
-        if (val == 2) {
-            x = 8;
-            y = 1;
-        }
-        
-        const puzzle = generateDailyPuzzle(x, y);
-        const puzzleId = encode(puzzle);
-        //console.log(puzzleId);
-            
-            // localStorage.setItem('puzzleOfTheDay', puzzleId);
-            // localStorage.setItem('puzzleDate', today);
-            
-        location.href = `puzzle.html?0|${puzzleId}`;
-        }
+        const type = Number(params.type);
+        const sizes = [[6, 0], [6, 2], [8, 1]];
+        const [x, y] = sizes[type];
+
+        // Local date: this should match how generateDailyPuzzle seeds
+        const date = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD
+        const puzzleId = encode(generateDailyPuzzle(x, y));
+
+        // Remember that this ID is a daily puzzle, and for which day
+        localStorage.setItem(puzzleId, JSON.stringify({ type, date }));
+        location.replace(`puzzle.html?0|${puzzleId}`);
+    }
 
     /**
      * Loads a puzzle from encoded ID
@@ -239,20 +223,40 @@ export class KenKenGame {
      * @param {object} stats 
      */
     _handleWin(stats) {
-        // Stop timer
         if (this.timerInterval) {
             clearInterval(this.timerInterval);
         }
-        
-        // Clean up controls
         this.controls.destroy();
-        
-        // Show win screen
+
         this.renderer.showWinScreen(
             stats,
             () => this._playAgain(),
             () => this._tryAgain()
         );
+
+        this._recordDailyWin();
+    }
+
+    _recordDailyWin() {
+        const parsed = parseQueryString(location.search.substring(1));
+        if (parsed.mode !== 'load') return;
+
+        const info = JSON.parse(localStorage.getItem(parsed.params.puzzleId));
+        if (!info?.date) return; // not a daily puzzle
+
+        const progress = JSON.parse(localStorage.getItem('dailyProgress')) || {};
+        const solved = new Set(progress[info.date]);
+        const required = ['kenken-0', 'kenken-1', 'kenken-2'];
+        const wasComplete = required.every(id => solved.has(id));
+
+        solved.add(`kenken-${info.type}`);
+        progress[info.date] = [...solved];
+        localStorage.setItem('dailyProgress', JSON.stringify(progress));
+
+        if (!wasComplete && required.every(id => solved.has(id))) {
+            // Short delay so the win screen appears first
+            setTimeout(() => alert('🎉 You solved all the daily KenKens!'), 300);
+        }
     }
 
     /**
