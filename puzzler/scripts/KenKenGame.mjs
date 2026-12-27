@@ -68,7 +68,7 @@ export class KenKenGame {
         }
         if (val == 2) {
             x = 8;
-            y = 2;
+            y = 1;
         }
         
         const puzzle = generateDailyPuzzle(x, y);
