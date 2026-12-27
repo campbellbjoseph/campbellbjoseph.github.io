@@ -242,7 +242,7 @@ export class KillerSudokuGame {
         const required = ['sudoku-0', 'sudoku-1'];
         const wasComplete = required.every(id => solved.has(id));
 
-        solved.add(`kenken-${info.type}`);
+        solved.add(`sudoku-${info.type}`);
         progress[info.date] = [...solved];
         localStorage.setItem('dailyProgress', JSON.stringify(progress));
 

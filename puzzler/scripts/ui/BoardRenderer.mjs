@@ -751,26 +751,29 @@ export class BoardRenderer {
         }
         
         // Add menu button
-        const menu = document.createElement('form');
-        menu.action = '/puzzler/index.html';
+        const menu = document.createElement('div');
         menu.id = 'menu';
-        
-        const menuBtn = document.createElement('input');
-        menuBtn.type = 'submit';
-        menuBtn.value = 'Menu';
+
+        const menuBtn = document.createElement('button');
+        menuBtn.type = 'button';
+        menuBtn.textContent = 'Menu';
         menuBtn.classList.add('menu');
+
+        menuBtn.addEventListener('click', () => {
+            history.back();
+        });
+
         menu.appendChild(menuBtn);
-        
         this.buttonsEl.appendChild(menu);
-        
+
         // Add play again button
         const playAgain = document.createElement('div');
         playAgain.classList.add('menu');
         playAgain.style.backgroundColor = 'blue';
-        playAgain.style.width = '120px';
+        playAgain.style.width = '140px';
         playAgain.textContent = 'Play again';
         playAgain.addEventListener('click', onPlayAgain);
-        
+
         this.buttonsEl.appendChild(playAgain);
     }
 
