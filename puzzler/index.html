@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>SuperCalc</title>
+    <title>CalcuDoku</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -47,12 +47,21 @@
             border-radius: 4px;
         }
 
-        .container input[type="number"] {
-            width: 60px;
-            padding: 8px;
-            margin: 10px 0 20px 0;
+        .option-row {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px 24px;
+            margin-bottom: 16px;
+        }
+
+        .container select {
+            padding: 8px 10px;
             border: 1px solid #ccc;
             border-radius: 4px;
+            background-color: #fff;
+            font-size: 1em;
+            cursor: pointer;
         }
 
         .container input[type="checkbox"] {
@@ -88,14 +97,32 @@
 
         .checkbox-group {
             display: flex;
-            justify-content: space-between;
-            margin-top: 10px;
-            text-align: left;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
         }
 
-        .checkbox-group label {
-            flex: 1;
-            text-align: center;
+        .container .checkbox-group label {
+            display: flex;
+            align-items: center;
+            margin: 0;
+            padding: 6px 12px;
+            border: 1px solid #ccc;
+            border-radius: 20px;
+            font-weight: normal;
+            font-size: 0.9em;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .container .checkbox-group label:has(input:checked) {
+            border-color: #4CAF50;
+            background-color: #eef8ee;
+        }
+
+        .checkbox-group input {
+            accent-color: #4CAF50;
         }
 
         #bottom {
@@ -279,7 +306,7 @@
 </head>
 <body>
     <div class="container">
-        <h1>Welcome to SuperCalc!</h1>
+        <h1>Welcome to CalcuDoku!</h1>
         <a href="../puzzler/killer-sudoku/index.html">Play Killer Sudoku instead</a>
         <a href="../index.html">Home</a>
         <hr>
@@ -302,21 +329,37 @@
         <hr>
 
         <p>Or generate a new puzzle:</p>
-        <label for="size">Size (3-12):</label>
-        <input type="number" id="size" name="size" min="3" max="12" value="6">
-        
-        <label for="size">Difficulty (0-2):</label>
-        <input type="number" id="diff" name="diff" min="0" max="2" value="0">
+        <div class="option-row">
+            <div>
+                <label for="size">Size</label>
+                <select id="size" name="size">
+                    <option value="3">3 × 3</option>
+                    <option value="4">4 × 4</option>
+                    <option value="5">5 × 5</option>
+                    <option value="6" selected>6 × 6</option>
+                    <option value="7">7 × 7</option>
+                    <option value="8">8 × 8</option>
+                    <option value="9">9 × 9</option>
+                    <option value="10">10 × 10</option>
+                    <option value="11">11 × 11</option>
+                    <option value="12">12 × 12</option>
+                </select>
+            </div>
+            <div>
+                <label for="diff">Difficulty</label>
+                <select id="diff" name="diff">
+                    <option value="0" selected>Easy</option>
+                    <option value="1">Medium</option>
+                    <option value="2">Hard</option>
+                </select>
+            </div>
+        </div>
 
         <div class="checkbox-group">
             <label for="mod"><input type="checkbox" id="mod" name="mod"> Modulo</label>
-            <br>
             <label for="gcd"><input type="checkbox" id="gcd" name="gcd"> GCD</label>
-            <br>
             <label for="lcm"><input type="checkbox" id="lcm" name="lcm"> LCM</label>
-            <br>
             <label for="zero"><input type="checkbox" id="zero" name="zero"> Zero</label>
-            <br>
             <label for="hidden"><input type="checkbox" id="hidden" name="hidden"> Hidden clues</label>
         </div>
 
