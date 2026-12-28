@@ -56,10 +56,10 @@ export class KenKenGame {
         const sizes = [[6, 0], [6, 2], [8, 1]];
         const [x, y] = sizes[type];
 
-        // Local date: this should match how generateDailyPuzzle seeds
-        let date = new Date();
-        date = date.toISOString().split('T')[0]; // YYYY-MM-DD
-        const puzzleId = encode(generateDailyPuzzle(x, y));
+        // Local date (YYYY-MM-DD), the same format index.html reads.
+        // Read once, so the puzzle and the saved date can't disagree at midnight
+        const date = new Date().toLocaleDateString('en-CA');
+        const puzzleId = encode(generateDailyPuzzle(x, y, date));
 
         // Remember that this ID is a daily puzzle, and for which day
         localStorage.setItem(puzzleId, JSON.stringify({ type, date }));
@@ -245,6 +245,8 @@ export class KenKenGame {
         const info = JSON.parse(localStorage.getItem(parsed.params.puzzleId));
         if (!info?.date) return; // not a daily puzzle
 
+        this._recordDailyTime(info);
+
         const progress = JSON.parse(localStorage.getItem('dailyProgress')) || {};
         const solved = new Set(progress[info.date]);
         const required = ['kenken-0', 'kenken-1', 'kenken-2'];
@@ -258,6 +260,24 @@ export class KenKenGame {
             // Short delay so the win screen appears first
             setTimeout(() => alert('🎉 You solved all the daily KenKens! Return to the menu to see your prize!'), 300);
         }
+    }
+
+    /**
+     * Saves how long a daily puzzle took. Only the first solve counts,
+     * so replaying a solved puzzle can't improve the time.
+     * @param {{type: number, date: string}} info
+     */
+    _recordDailyTime(info) {
+        const times = JSON.parse(localStorage.getItem('dailyTimes')) || {};
+        const day = times[info.date] || {};
+        const id = `kenken-${info.type}`;
+        const progress = JSON.parse(localStorage.getItem('dailyProgress')) || {};
+        if (day[id] || progress[info.date]?.includes(id)) return;
+
+        const { minutes, seconds } = this.state.getFormattedTime();
+        day[id] = `${Number(minutes)}:${String(seconds).padStart(2, '0')}`;
+        times[info.date] = day;
+        localStorage.setItem('dailyTimes', JSON.stringify(times));
     }
 
     /**
@@ -283,4 +303,3 @@ window.addEventListener('DOMContentLoaded', () => {
     const game = new KenKenGame();
     game.init();
 });
-

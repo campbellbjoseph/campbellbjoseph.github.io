@@ -408,10 +408,9 @@ export function generatePuzzle(n, difficulty, specialFlags, maxAttempts = 100, r
     return null;
 }
 
-export function generateDailyPuzzle(size = 6, diff = 0) {
-    const date = new Date();
-    // Use a consistent UTC date across all users.
-    const dateKey = date.toISOString().split('T')[0];
+export function generateDailyPuzzle(size = 6, diff = 0, dateKey = new Date().toLocaleDateString('en-CA')) {
+    // dateKey is the player's local date (YYYY-MM-DD), so a new puzzle
+    // appears at local midnight. Everyone gets the same puzzle for a given date.
 
     // Include a version number so generation can be changed
     // in the future without affecting previous versions.

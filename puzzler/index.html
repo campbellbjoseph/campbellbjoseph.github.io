@@ -13,8 +13,8 @@
             padding: 0;
             display: flex;
             justify-content: center;
-            align-items: center;
-            height: 100vh;
+            align-items: safe center;
+            min-height: 100vh;
         }
 
         h1 {
@@ -179,6 +179,89 @@
             box-shadow: 0 4px 10px rgba(40, 120, 200, 0.25);
         }
 
+        .circle-button {
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .solve-time {
+            font-size: 0.95em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .solve-time:empty {
+            display: none;
+        }
+
+        .calendar {
+            max-width: 280px;
+            margin: 0 auto 20px;
+        }
+
+        #streak {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        .calendar-header button {
+            border: none;
+            background: none;
+            color: #333;
+            font-size: 1.3em;
+            padding: 2px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .container .calendar-header button:hover {
+            background-color: #eee;
+        }
+
+        .container .calendar-header button:disabled {
+            visibility: hidden;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+            margin-top: 6px;
+            font-size: 0.8em;
+        }
+
+        .calendar-grid div {
+            height: 34px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 4px;
+        }
+
+        .calendar-grid .weekday {
+            height: 20px;
+            color: #777;
+        }
+
+        .calendar-grid .complete {
+            background-color: #f5e6fb;
+            font-size: 1.5em;
+        }
+
+        .calendar-grid .today {
+            box-shadow: inset 0 0 0 2px #2878c8;
+        }
+
+        .calendar-grid .future {
+            color: #bbb;
+        }
+
         .circle-button:focus-visible {
             outline: 3px solid rgba(40, 120, 200, 0.35);
             outline-offset: 3px;
@@ -202,10 +285,21 @@
         <hr>
         <h3>Daily Puzzles</h3>
         <div class="daily-buttons">
-            <button type="button" class="circle-button" onclick="daily(0)"><b>6x6 Easy</b></button>
-            <button type="button" class="circle-button" onclick="daily(1)"><b>6x6 Hard</b></button>
-            <button type="button" class="circle-button" onclick="daily(2)"><b>8x8 Hard</b></button>
+            <button type="button" class="circle-button" onclick="daily(0)"><b>6x6 Easy</b><span class="solve-time"></span></button>
+            <button type="button" class="circle-button" onclick="daily(1)"><b>6x6 Hard</b><span class="solve-time"></span></button>
+            <button type="button" class="circle-button" onclick="daily(2)"><b>8x8 Hard</b><span class="solve-time"></span></button>
         </div>
+
+        <div class="calendar">
+            <div id="streak"></div>
+            <div class="calendar-header">
+                <button type="button" id="prev-month" onclick="changeMonth(-1)" aria-label="Previous month">&#8249;</button>
+                <span id="month-label"></span>
+                <button type="button" id="next-month" onclick="changeMonth(1)" aria-label="Next month">&#8250;</button>
+            </div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+        </div>
+        <hr>
 
         <p>Or generate a new puzzle:</p>
         <label for="size">Size (3-12):</label>
@@ -241,19 +335,98 @@
     </div>
 
     <script>
-        function updateDailyStatus() {
-            const date = new Date().toLocaleDateString('en-CA');
-            let solved = [];
+        const dateKey = d => d.toLocaleDateString('en-CA'); // YYYY-MM-DD
+        let monthOffset = 0; // 0 = this month, -1 = last month, ...
+
+        function readStorage(key) {
             try {
-                const progress = JSON.parse(localStorage.getItem('dailyProgress')) || {};
-                solved = progress[date] || [];
+                return JSON.parse(localStorage.getItem(key)) || {};
             } catch {
-                // Missing or unreadable storage: show nothing as solved
+                return {}; // Missing or unreadable storage
             }
+        }
+
+        function isComplete(progress, date) {
+            const solved = progress[dateKey(date)] || [];
+            return [0, 1, 2].every(type => solved.includes(`kenken-${type}`));
+        }
+
+        // Consecutive complete days. An unfinished today doesn't break it yet.
+        function currentStreak(progress) {
+            const d = new Date();
+            d.setHours(12, 0, 0, 0);
+            if (!isComplete(progress, d)) d.setDate(d.getDate() - 1);
+
+            let streak = 0;
+            while (isComplete(progress, d)) {
+                streak++;
+                d.setDate(d.getDate() - 1);
+            }
+            return streak;
+        }
+
+        function renderCalendar() {
+            const progress = readStorage('dailyProgress');
+            const today = new Date();
+            const first = new Date(today.getFullYear(), today.getMonth() + monthOffset, 1);
+            const year = first.getFullYear();
+            const month = first.getMonth();
+
+            const streak = currentStreak(progress);
+            document.getElementById('streak').textContent =
+                `🔥 Streak: ${streak} ${streak === 1 ? 'day' : 'days'}`;
+            document.getElementById('month-label').textContent =
+                first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            document.getElementById('next-month').disabled = monthOffset >= 0;
+
+            // Stop going back once there is nothing older to show
+            const oldest = Object.keys(progress).sort()[0];
+            document.getElementById('prev-month').disabled = !oldest || oldest >= dateKey(first);
+
+            const grid = document.getElementById('calendar-grid');
+            grid.replaceChildren();
+
+            const addCell = (text, className = '') => {
+                const cell = document.createElement('div');
+                cell.textContent = text;
+                cell.className = className;
+                grid.appendChild(cell);
+                return cell;
+            };
+
+            ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].forEach(day => addCell(day, 'weekday'));
+            for (let i = 0; i < first.getDay(); i++) addCell('');
+
+            const days = new Date(year, month + 1, 0).getDate();
+            for (let day = 1; day <= days; day++) {
+                const date = new Date(year, month, day, 12);
+                const key = dateKey(date);
+                const complete = isComplete(progress, date);
+
+                const cell = addCell(complete ? '🏆' : day, complete ? 'complete' : '');
+                if (key === dateKey(today)) cell.classList.add('today');
+                if (key > dateKey(today)) cell.classList.add('future');
+                cell.title = complete ? `${key}: all three solved` : key;
+            }
+        }
+
+        function changeMonth(step) {
+            monthOffset += step;
+            renderCalendar();
+        }
+
+        function updateDailyStatus() {
+            const date = dateKey(new Date());
+            const solved = readStorage('dailyProgress')[date] || [];
+            const times = readStorage('dailyTimes')[date] || {};
+            renderCalendar();
 
             const buttons = document.querySelectorAll('.daily-buttons .circle-button');
             buttons.forEach((button, type) => {
-                button.classList.toggle('solved', solved.includes(`kenken-${type}`));
+                const isSolved = solved.includes(`kenken-${type}`);
+                button.classList.toggle('solved', isSolved);
+                button.querySelector('.solve-time').textContent =
+                    isSolved ? times[`kenken-${type}`] || '' : '';
             });
 
             const allSolved = [0, 1, 2].every(type => solved.includes(`kenken-${type}`));
