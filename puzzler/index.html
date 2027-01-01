@@ -473,10 +473,12 @@
             });
 
             const allSolved = [0, 1, 2].every(type => solved.includes(`kenken-${type}`));
+            const progress = readStorage('dailyProgress');
+            const streak = currentStreak(progress);
             if (!allSolved) {
                 document.querySelectorAll('.trophy').forEach(t => t.remove());
             } else if (!document.querySelector('.trophy')) {
-                for (let i = 0; i < 5; i++) launchTrophy();
+                for (let i = 0; i < streak; i++) launchTrophy();
             }
         }
 
