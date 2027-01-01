@@ -439,7 +439,7 @@ export function generateDailyPuzzle(size = 6, diff = 0, dateKey = new Date().toL
         hidden: hasHidden
     };
 
-    return generatePuzzle(n, difficulty, specialFlags, 100, rng);
+    return generatePuzzle(n, difficulty, specialFlags, 500, rng);
 }
 
 /**
